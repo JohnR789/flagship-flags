@@ -1,0 +1,83 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  createdAt DateTime @default(now())
+  memberships Membership[]
+}
+
+model Org {
+  id        String   @id @default(cuid())
+  name      String
+  createdAt DateTime @default(now())
+  projects  Project[]
+  members   Membership[]
+}
+
+model Membership {
+  id      String @id @default(cuid())
+  role    Role
+  userId  String
+  orgId   String
+  user    User   @relation(fields: [userId], references: [id])
+  org     Org    @relation(fields: [orgId], references: [id])
+}
+
+enum Role {
+  OWNER
+  ADMIN
+  MEMBER
+}
+
+model Project {
+  id        String   @id @default(cuid())
+  name      String
+  orgId     String
+  org       Org      @relation(fields: [orgId], references: [id])
+  envs      Environment[]
+  flags     Flag[]
+  createdAt DateTime @default(now())
+}
+
+model Environment {
+  id         String   @id @default(cuid())
+  name       String
+  slug       String
+  publicKey  String   @unique
+  secretKey  String   @unique
+  projectId  String
+  project    Project  @relation(fields: [projectId], references: [id])
+  createdAt  DateTime @default(now())
+}
+
+model Flag {
+  id         String   @id @default(cuid())
+  key        String
+  name       String
+  description String?
+  type       FlagType
+  enabled    Boolean  @default(true)
+  variations Json
+  defaultVar Int
+  rules      Json
+  projectId  String
+  project    Project  @relation(fields: [projectId], references: [id])
+  createdAt  DateTime @default(now())
+  @@unique([projectId, key])
+}
+
+enum FlagType {
+  BOOLEAN
+  NUMBER
+  STRING
+  JSON
+}
